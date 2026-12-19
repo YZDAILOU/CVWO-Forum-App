@@ -1,0 +1,55 @@
+# CVWO Forum App
+
+A web forum built with React, TypeScript, Go, and PostgreSQL.
+
+## Project structure
+
+- `frontend/`: React + TypeScript frontend using Vite
+- `backend/`: Go backend API
+
+## Run locally
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### Backend
+
+Open a separate terminal:
+
+```bash
+cd backend
+go run ./cmd/api
+```
+
+Frontend: http://localhost:5173
+
+Backend health endpoint: http://localhost:8080/api/health
+
+### FRONTEND setup
+1. npm create vite@latest frontend -- --template react-ts
+2. cd frontend
+3. npm install
+4. npm run dev
+serving at http://localhost:5173.
+
+### BACKEND setup
+1. brew install go
+2. mkdir -p backend/cmd/api
+3. cd backend
+4. go mod init github.com/YOUR_GITHUB_USERNAME/CVWO-Forum-App/backend
+5. go fmt ./...
+   go run ./cmd/api
+6. http://localhost:8080/api/health
+
+CVWO-Forum-App/
+├── frontend/
+└── backend/
+    ├── cmd/
+    │   └── api/
+    │       └── main.go
+    └── go.mod
