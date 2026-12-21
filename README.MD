@@ -53,3 +53,17 @@ CVWO-Forum-App/
     │   └── api/
     │       └── main.go
     └── go.mod
+
+### Setting up Supabase PostgreSQL DB
+
+create project in supabase, copy down session pooler connection string
+
+install go package: 
+go get github.com/jackc/pgx/v5/pgxpool@latest
+go get github.com/joho/godotenv@latest
+
+Create Backend/.env to store:
+DATABASE_URL="URL"
+
+API to test if database is connected successfully.
+http://localhost:8080/api/health/db
