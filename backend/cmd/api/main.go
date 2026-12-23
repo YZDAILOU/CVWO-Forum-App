@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
+
+	"github.com/YZDAILOU/CVWO-Forum-App/backend/internal/routes"
 )
 
 func main() {
@@ -50,6 +52,7 @@ func main() {
 	log.Println("Connected to Supabase PostgreSQL")
 
 	router := http.NewServeMux()
+	routes.RegisterAuthRoutes(router, db)
 
 	//API to test if the backend is running
 	router.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
