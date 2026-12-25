@@ -13,6 +13,7 @@ import (
     "github.com/YZDAILOU/CVWO-Forum-App/backend/internal/models"
     "github.com/YZDAILOU/CVWO-Forum-App/backend/internal/middleware"
     "unicode/utf8"
+    "github.com/jackc/pgx/v5/pgtype"
 
 )
 
@@ -59,6 +60,38 @@ func (controller *TopicController) List(res http.ResponseWriter, req *http.Reque
     httputil.WriteJSON(res, http.StatusOK, map[string]any{
         "topics": topics,
     })
+}
+
+//Get specific topic by ID from URL path parameter.
+func (controller *TopicController) Get(res http.ResponseWriter, req *http.Request) {
+    //Extract topic ID from URL path parameter and validate it with topicPathID function.
+    id, ok := topicPathID(res, req)
+    if !ok {
+        return
+    }
+
+    ctx, cancel := context.WithTimeout(req.Context(), 5*time.Second)
+    defer cancel()
+
+    topic, err := controller.Topics.Get(ctx, id)
+    if err != nil {
+        httputil.WriteTopicError(res, err)
+        return
+    }
+
+    httputil.WriteJSON(res, http.StatusOK, map[string]any{"topic": topic})
+}
+
+func topicPathID(res http.ResponseWriter, req *http.Request) (string, bool) {
+    topic_id := req.PathValue("id")
+    var value pgtype.UUID
+    if err := value.Scan(topic_id); err != nil || !value.Valid {
+        httputil.WriteJSON(res, http.StatusBadRequest, map[string]string{
+            "error": "Topic ID must be a valid UUID",
+        })
+        return "", false
+    }
+    return topic_id, true
 }
 
 //JWT checker, Authenticate user creating topic.

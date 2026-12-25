@@ -78,3 +78,19 @@ func (model *TopicModel) List(ctx context.Context) ([]Topic, error) {
     return topics, nil
 }
 
+//List all topics in the database with pagination, returns array of topics
+func (model *TopicModel) Get(ctx context.Context, id string) (Topic, error) {
+    var topic Topic
+    err := model.DB.QueryRow(ctx, `
+        SELECT id::text, created_by::text, name, description, created_at, updated_at
+        FROM public.topics
+        WHERE deleted_at IS NULL AND id = $1
+    `, id).Scan(&topic.ID, &topic.CreatedBy, &topic.Name,
+        &topic.Description, &topic.CreatedAt, &topic.UpdatedAt)
+
+    if err != nil {
+        return Topic{}, err
+    }
+
+    return topic, nil
+}
