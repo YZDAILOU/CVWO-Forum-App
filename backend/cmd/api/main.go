@@ -52,7 +52,8 @@ func main() {
 	log.Println("Connected to Supabase PostgreSQL")
 
 	router := http.NewServeMux()
-	routes.RegisterAuthRoutes(router, db)
+	//using RegisterRoutes to register all routes. (Main route)
+	routes.RegisterRoutes(router, db)
 
 	//API to test if the backend is running
 	router.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {

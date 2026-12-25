@@ -5,6 +5,8 @@ import (
     "errors"
     "log"
     "net/http"
+
+    "github.com/YZDAILOU/CVWO-Forum-App/backend/internal/models"
 )
 
 func WriteJSON(w http.ResponseWriter, status int, data any) {
@@ -41,4 +43,23 @@ func WriteUnauthorized(w http.ResponseWriter) {
     WriteJSON(w, http.StatusUnauthorized, map[string]string{
         "error": "Authentication required",
     })
+}
+
+func WriteTopicError(w http.ResponseWriter, err error) {
+    status, message := http.StatusInternalServerError, "Could not complete topic operation"
+    switch {
+    case errors.Is(err, models.ErrTopicNotFound):
+        status, message = http.StatusNotFound, "Topic not found"
+    case errors.Is(err, models.ErrTopicForbidden):
+        status, message = http.StatusForbidden, "Only the topic creator may edit or delete this topic"
+    case errors.Is(err, models.ErrTopicHasPosts):
+        status, message = http.StatusConflict, "Topic contains active posts and cannot be deleted"
+    case errors.Is(err, models.ErrTopicNameTaken):
+        status, message = http.StatusConflict, "An active topic already uses that name"
+    case errors.Is(err, models.ErrTopicCreatorUnavailable):
+        status, message = http.StatusUnauthorized, "Account unavailable; log in with an existing account"
+    default:
+        log.Printf("Topic operation failed: %v", err)
+    }
+    WriteJSON(w, status, map[string]string{"error": message})
 }
