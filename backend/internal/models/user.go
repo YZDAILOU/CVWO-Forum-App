@@ -17,6 +17,12 @@ type User struct {
 	CreatedAt	time.Time `json:"created_at"`
 }
 
+// UserCredentials is used internally when verifying a login.
+type UserCredentials struct {
+    User         User   `json:"user"`
+    PasswordHash string `json:"-"`
+}
+
 type UserModel struct {
 	DB *pgxpool.Pool
 }
@@ -45,4 +51,22 @@ func (model *UserModel) Create(ctx context.Context, username string, passwordHas
 
 	//If no error, simply return the user struct containing username, id and created timestamp
 	return user, nil
+}
+
+//Login
+func (model *UserModel) FindByUsername(ctx context.Context, username string) (UserCredentials, error) {
+    var credentials UserCredentials
+
+    err := model.DB.QueryRow(ctx, `
+        SELECT id::text, username, password_hash, created_at
+        FROM public.users
+        WHERE username = $1
+    `, username).Scan(
+        &credentials.User.ID,
+        &credentials.User.Username,
+        &credentials.PasswordHash,
+        &credentials.User.CreatedAt,
+    )
+
+    return credentials, err
 }

@@ -69,3 +69,10 @@ API to test if database is connected successfully.
 http://localhost:8080/api/health/db
 
 Since we are using Supabase DB, there isnt a need to do migration or have db model, simply run the DB SQL script in supabase to directly create the entire Database schema.
+
+## JWT token setup
+go get github.com/golang-jwt/jwt/v5@latest
+openssl rand -hex 32 //generate signing secret
+JWT_SECRET_HEX="paste_the_generated_value_here"
+COOKIE_SECURE=false
+TRUSTED_ORIGINS=http://localhost:5173

@@ -30,3 +30,15 @@ func WriteInvalidBody(w http.ResponseWriter, err error) {
         "error": "Request body contains invalid JSON or unexpected fields",
     })
 }
+
+func WriteInvalidCredentials(w http.ResponseWriter) {
+    WriteJSON(w, http.StatusUnauthorized, map[string]string{
+        "error": "Invalid username or password",
+    })
+}
+
+func WriteUnauthorized(w http.ResponseWriter) {
+    WriteJSON(w, http.StatusUnauthorized, map[string]string{
+        "error": "Authentication required",
+    })
+}
