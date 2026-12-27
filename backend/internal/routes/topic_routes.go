@@ -17,5 +17,6 @@ func registerTopicRoutes(router *http.ServeMux, db *pgxpool.Pool, security route
     router.Handle("POST /api/topics", security.csrf.Handler(security.requireJWT(http.HandlerFunc(controller.Create))))
     router.Handle("GET /api/topics", security.csrf.Handler(http.HandlerFunc(controller.List)))
     router.Handle("GET /api/topics/{id}", security.csrf.Handler(http.HandlerFunc(controller.Get)))
+    router.Handle("PUT /api/topics/{id}", security.csrf.Handler(security.requireJWT(http.HandlerFunc(controller.Update))))
 
 }

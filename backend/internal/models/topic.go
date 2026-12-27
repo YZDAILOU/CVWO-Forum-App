@@ -6,6 +6,7 @@ import (
     "time"
     
     "github.com/jackc/pgx/v5/pgxpool"
+    "github.com/jackc/pgx/v5"
 )
 
 type Topic struct {
@@ -86,6 +87,48 @@ func (model *TopicModel) Get(ctx context.Context, id string) (Topic, error) {
         FROM public.topics
         WHERE deleted_at IS NULL AND id = $1
     `, id).Scan(&topic.ID, &topic.CreatedBy, &topic.Name,
+        &topic.Description, &topic.CreatedAt, &topic.UpdatedAt)
+
+    if err != nil {
+        return Topic{}, err
+    }
+
+    return topic, nil
+}
+
+//Update topic in the database and return the updated topic.
+func (model *TopicModel) Update(ctx context.Context, id, userID, name, description string,) (Topic, error) {
+    var creatorID string
+    //check if the topic even exists and get the creator ID
+    err := model.DB.QueryRow(ctx, `
+        SELECT created_by::text
+        FROM public.topics
+        WHERE id = $1 AND deleted_at IS NULL
+    `, id).Scan(&creatorID)
+
+    if errors.Is(err, pgx.ErrNoRows) {
+        return Topic{}, ErrTopicNotFound
+    }
+    if err != nil {
+        return Topic{}, err
+    }
+
+    //Reject users who do not own the topic.
+    if creatorID != userID {
+        return Topic{}, ErrTopicForbidden
+    }
+
+    var topic Topic
+    //Update the topic in the database and return the updated topic.
+    err = model.DB.QueryRow(ctx, `
+        UPDATE public.topics
+        SET name = $2, description = $3
+        WHERE id = $1
+          AND created_by = $4
+          AND deleted_at IS NULL
+        RETURNING id::text, created_by::text, name, description,
+                  created_at, updated_at
+    `, id, name, description, userID).Scan(&topic.ID, &topic.CreatedBy, &topic.Name,
         &topic.Description, &topic.CreatedAt, &topic.UpdatedAt)
 
     if err != nil {

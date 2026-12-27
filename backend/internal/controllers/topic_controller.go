@@ -82,6 +82,34 @@ func (controller *TopicController) Get(res http.ResponseWriter, req *http.Reques
     httputil.WriteJSON(res, http.StatusOK, map[string]any{"topic": topic})
 }
 
+func (controller *TopicController) Update(res http.ResponseWriter, req *http.Request) {
+    //authenticate user
+    userID, ok := authChecker(res, req)
+    if !ok {
+        return
+    }
+    //retrieve topic ID from URL path parameter
+    id, ok := topicPathID(res, req)
+    if !ok {
+        return
+    }
+    //read and validate input from request body
+    input, ok := inputReader(res, req)
+    if !ok {
+        return
+    }
+
+    ctx, cancel := context.WithTimeout(req.Context(), 5*time.Second)
+    defer cancel()
+    
+    topic, err := controller.Topics.Update(ctx, id, userID, input.Name, input.Description)
+    if err != nil {
+        httputil.WriteTopicError(res, err)
+        return
+    }
+    httputil.WriteJSON(res, http.StatusOK, map[string]any{"topic": topic})
+}
+
 func topicPathID(res http.ResponseWriter, req *http.Request) (string, bool) {
     topic_id := req.PathValue("id")
     var value pgtype.UUID
