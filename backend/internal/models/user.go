@@ -1,26 +1,28 @@
 package models
 
 import (
-    "context"
-    "errors"
-    "time"
+	"context"
+	"errors"
+	"time"
 
-    "github.com/jackc/pgx/v5/pgconn"
-    "github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-//Model to insert user into the database
-//creating User struct, to store the return item
+// Model to insert user into the database
+// creating User struct, to store the return item
 type User struct {
-	ID		string    `json:"id"`
-	Username	string    `json:"username"`
-	CreatedAt	time.Time `json:"created_at"`
+	ID        string    `json:"id"`
+	Username  string    `json:"username"`
+	Role      string    `json:"role"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // UserCredentials is used internally when verifying a login.
 type UserCredentials struct {
-    User         User   `json:"user"`
-    PasswordHash string `json:"-"`
+	User         User   `json:"user"`
+	PasswordHash string `json:"-"`
 }
 
 type UserModel struct {
@@ -35,8 +37,8 @@ func (model *UserModel) Create(ctx context.Context, username string, passwordHas
 	err := model.DB.QueryRow(ctx, `
 		INSERT INTO public.users (username, password_hash)
 		VALUES ($1, $2)
-		RETURNING id::text, username, created_at
-	`, username, passwordHash).Scan(&user.ID, &user.Username, &user.CreatedAt)
+		RETURNING id::text, username, role, status, created_at
+	`, username, passwordHash).Scan(&user.ID, &user.Username, &user.Role, &user.Status, &user.CreatedAt)
 
 	//if err is not nil, means the sql query failed with error, hence we will handle the error
 	if err != nil {
@@ -53,20 +55,35 @@ func (model *UserModel) Create(ctx context.Context, username string, passwordHas
 	return user, nil
 }
 
-//Login
+// Login
 func (model *UserModel) FindByUsername(ctx context.Context, username string) (UserCredentials, error) {
-    var credentials UserCredentials
+	var credentials UserCredentials
 
-    err := model.DB.QueryRow(ctx, `
-        SELECT id::text, username, password_hash, created_at
+	err := model.DB.QueryRow(ctx, `
+        SELECT id::text, username, password_hash, role, status, created_at
         FROM public.users
         WHERE username = $1
     `, username).Scan(
-        &credentials.User.ID,
-        &credentials.User.Username,
-        &credentials.PasswordHash,
-        &credentials.User.CreatedAt,
-    )
+		&credentials.User.ID,
+		&credentials.User.Username,
+		&credentials.PasswordHash,
+		&credentials.User.Role,
+		&credentials.User.Status,
+		&credentials.User.CreatedAt,
+	)
 
-    return credentials, err
+	return credentials, err
+}
+
+// Get role and status of user by ID
+func (m *UserModel) GetRoleAndStatus(ctx context.Context, id string) (string, string, error) {
+	var role, status string
+
+	err := m.DB.QueryRow(ctx, `
+        SELECT role, status
+        FROM public.users
+        WHERE id = $1
+    `, id).Scan(&role, &status)
+
+	return role, status, err
 }
