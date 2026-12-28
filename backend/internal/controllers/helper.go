@@ -99,3 +99,61 @@ func inputReader(res http.ResponseWriter, req *http.Request) (topicInput, bool) 
 	}
 	return input, true
 }
+
+func postInputReader(res http.ResponseWriter, req *http.Request) (postInput, bool) {
+	var input postInput
+	//check content type
+	mediaType, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/json" {
+		httputil.WriteJSON(res, http.StatusUnsupportedMediaType, map[string]string{
+			"error": "Content-Type must be application/json",
+		})
+		return input, false
+	}
+
+	req.Body = http.MaxBytesReader(res, req.Body, 32*1024)
+	defer req.Body.Close()
+
+	var body struct {
+		Title   *string `json:"title"`
+		Content *string `json:"content"`
+		TopicID *string `json:"topic_id"`
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&body); err != nil {
+		httputil.WriteInvalidBody(res, err)
+		return input, false
+	}
+
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		httputil.WriteInvalidBody(res, err)
+		return input, false
+	}
+
+	if body.Title == nil || body.Content == nil || body.TopicID == nil {
+		httputil.WriteJSON(res, http.StatusBadRequest, map[string]string{
+			"error": "title, content and topic_id are required",
+		})
+		return input, false
+	}
+
+	//assign the values to the input struct after trimming whitespace
+	input.Title = strings.TrimSpace(*body.Title)
+	input.Content = *body.Content
+	input.TopicID = strings.TrimSpace(*body.TopicID)
+
+	// Reject an empty or invalid topic UUID.
+	var topicUUID pgtype.UUID
+	if err := topicUUID.Scan(input.TopicID); err != nil || !topicUUID.Valid {
+		httputil.WriteJSON(res, http.StatusBadRequest, map[string]string{
+			"error": "topic_id must be a valid UUID",
+		})
+		return input, false
+	}
+
+	return input, true
+}
