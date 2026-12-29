@@ -88,3 +88,135 @@ func (model *PostModel) Create(ctx context.Context, topicID, authorID, title, co
 	}
 	return post, nil
 }
+
+// List all posts in the database with pagination, returns array of posts
+func (model *PostModel) List(ctx context.Context) ([]Post, error) {
+	rows, err := model.DB.Query(ctx, `
+        SELECT id::text, topic_id::text, author_id::text, title, content, created_at, updated_at
+        FROM public.posts
+        WHERE deleted_at IS NULL
+        ORDER BY created_at DESC, id DESC
+    `)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	//Create post array to store all posts
+	posts := make([]Post, 0)
+	//looping all the rows, and append them into the posts array
+	for rows.Next() {
+		var post Post
+		err := rows.Scan(&post.ID, &post.TopicID, &post.AuthorID, &post.Title, &post.Content, &post.CreatedAt, &post.UpdatedAt)
+
+		if err != nil {
+			return nil, err
+		}
+
+		posts = append(posts, post)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return posts, nil
+}
+
+// Get specific post by ID from URL path parameter.
+func (model *PostModel) Get(ctx context.Context, id string) (Post, error) {
+	var post Post
+	err := model.DB.QueryRow(ctx, `
+        SELECT id::text, topic_id::text, author_id::text, title, content, created_at, updated_at
+        FROM public.posts
+        WHERE deleted_at IS NULL AND id = $1
+    `, id).Scan(&post.ID, &post.TopicID, &post.AuthorID, &post.Title, &post.Content, &post.CreatedAt, &post.UpdatedAt)
+
+	if err != nil {
+		return Post{}, err
+	}
+
+	return post, nil
+}
+
+// update post
+func (model *PostModel) Update(ctx context.Context, id, userID, title, content string) (Post, error) {
+	var authorID string
+	//check if the post even exists and get the author ID
+	err := model.DB.QueryRow(ctx, `
+        SELECT author_id::text
+        FROM public.posts
+        WHERE id = $1 AND deleted_at IS NULL
+    `, id).Scan(&authorID)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Post{}, ErrPostNotFound
+	}
+	if err != nil {
+		return Post{}, err
+	}
+
+	//Reject users who do not own the post.
+	if authorID != userID {
+		return Post{}, ErrPostForbidden
+	}
+
+	var post Post
+	//Update the post in the database and return the updated post.
+	err = model.DB.QueryRow(ctx, `
+        UPDATE public.posts
+        SET title = $2, content = $3
+        WHERE id = $1
+          AND author_id = $4
+          AND deleted_at IS NULL
+        RETURNING id::text, author_id::text, title, content,
+                  created_at, updated_at
+    `, id, title, content, userID).Scan(&post.ID, &post.AuthorID, &post.Title, &post.Content,
+		&post.CreatedAt, &post.UpdatedAt)
+
+	if err != nil {
+		return Post{}, err
+	}
+
+	return post, nil
+}
+
+// Delete post in the database
+func (model *PostModel) Delete(ctx context.Context, id, userID string) error {
+
+	// Check whether the post exists.
+	var postID string
+
+	err := model.DB.QueryRow(ctx, `
+        SELECT id::text
+        FROM public.posts
+        WHERE id = $1
+          AND deleted_at IS NULL
+    `, id).Scan(&postID)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrPostNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	// Soft-delete the post and record the user and reason.
+	result, err := model.DB.Exec(ctx, `
+        UPDATE public.posts
+        SET deleted_at = now(),
+            deleted_by = $2
+        WHERE id = $1
+          AND deleted_at IS NULL
+    `, id, userID)
+
+	if err != nil {
+		return err
+	}
+
+	// Another request might already have deleted the post.
+	if result.RowsAffected() == 0 {
+		return ErrPostNotFound
+	}
+
+	return nil
+}
