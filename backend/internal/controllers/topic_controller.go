@@ -56,8 +56,8 @@ func (controller *TopicController) List(res http.ResponseWriter, req *http.Reque
 
 // Get specific topic by ID from URL path parameter.
 func (controller *TopicController) Get(res http.ResponseWriter, req *http.Request) {
-	//Extract topic ID from URL path parameter and validate it with topicPathID function.
-	id, ok := topicPathID(res, req)
+	//Extract topic ID from URL path parameter and validate it with pathID function.
+	id, ok := pathID(res, req)
 	if !ok {
 		return
 	}
@@ -81,7 +81,7 @@ func (controller *TopicController) Update(res http.ResponseWriter, req *http.Req
 		return
 	}
 	//retrieve topic ID from URL path parameter
-	id, ok := topicPathID(res, req)
+	id, ok := pathID(res, req)
 	if !ok {
 		return
 	}
@@ -109,7 +109,7 @@ func (controller *TopicController) Delete(res http.ResponseWriter, req *http.Req
 		return
 	}
 	//retrieve the ID of the topic to be deleted from URL path parameter.
-	topicID, ok := topicPathID(res, req)
+	topicID, ok := pathID(res, req)
 	if !ok {
 		return
 	}

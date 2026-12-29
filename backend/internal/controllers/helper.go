@@ -14,16 +14,16 @@ import (
 )
 
 // ============================Helper Function=========================
-func topicPathID(res http.ResponseWriter, req *http.Request) (string, bool) {
-	topic_id := req.PathValue("id")
+func pathID(res http.ResponseWriter, req *http.Request) (string, bool) {
+	id := req.PathValue("id")
 	var value pgtype.UUID
-	if err := value.Scan(topic_id); err != nil || !value.Valid {
+	if err := value.Scan(id); err != nil || !value.Valid {
 		httputil.WriteJSON(res, http.StatusBadRequest, map[string]string{
 			"error": "Topic ID must be a valid UUID",
 		})
 		return "", false
 	}
-	return topic_id, true
+	return id, true
 }
 
 // JWT checker, Authenticate user creating topic.
