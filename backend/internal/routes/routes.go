@@ -67,5 +67,6 @@ func RegisterRoutes(router *http.ServeMux, db *pgxpool.Pool) error {
 	registerAuthRoutes(router, db, security)
 	registerTopicRoutes(router, db, security)
 	registerPostRoutes(router, db, security)
+	registerCommentRoutes(router, db, security)
 	return nil
 }

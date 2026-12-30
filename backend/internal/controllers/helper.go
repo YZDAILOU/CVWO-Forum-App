@@ -157,3 +157,59 @@ func postInputReader(res http.ResponseWriter, req *http.Request) (postInput, boo
 
 	return input, true
 }
+
+func commentInputReader(res http.ResponseWriter, req *http.Request) (commentInput, bool) {
+	var input commentInput
+	//check content type
+	mediaType, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/json" {
+		httputil.WriteJSON(res, http.StatusUnsupportedMediaType, map[string]string{
+			"error": "Content-Type must be application/json",
+		})
+		return input, false
+	}
+
+	req.Body = http.MaxBytesReader(res, req.Body, 32*1024)
+	defer req.Body.Close()
+
+	var body struct {
+		Content *string `json:"content"`
+		PostID  *string `json:"post_id"`
+	}
+
+	decoder := json.NewDecoder(req.Body)
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&body); err != nil {
+		httputil.WriteInvalidBody(res, err)
+		return input, false
+	}
+
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		httputil.WriteInvalidBody(res, err)
+		return input, false
+	}
+
+	if body.PostID == nil || body.Content == nil {
+		httputil.WriteJSON(res, http.StatusBadRequest, map[string]string{
+			"error": "post_id and content are required",
+		})
+		return input, false
+	}
+
+	//assign the values to the input struct after trimming whitespace
+	input.PostID = strings.TrimSpace(*body.PostID)
+	input.Content = *body.Content
+
+	// Reject an empty or invalid post UUID.
+	var postUUID pgtype.UUID
+	if err := postUUID.Scan(input.PostID); err != nil || !postUUID.Valid {
+		httputil.WriteJSON(res, http.StatusBadRequest, map[string]string{
+			"error": "post_id must be a valid UUID",
+		})
+		return input, false
+	}
+
+	return input, true
+}

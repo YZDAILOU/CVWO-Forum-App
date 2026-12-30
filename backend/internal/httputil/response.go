@@ -80,3 +80,16 @@ func WritePostError(w http.ResponseWriter, err error) {
 	}
 	WriteJSON(w, status, map[string]string{"error": message})
 }
+
+func WriteCommentError(w http.ResponseWriter, err error) {
+	status, message := http.StatusInternalServerError, "Could not complete comment operation"
+	switch {
+	case errors.Is(err, models.ErrCommentNotFound):
+		status, message = http.StatusNotFound, "Comment not found"
+	case errors.Is(err, models.ErrCommentForbidden):
+		status, message = http.StatusForbidden, "Only the comment creator may edit or delete this comment"
+	default:
+		log.Printf("Comment operation failed: %v", err)
+	}
+	WriteJSON(w, status, map[string]string{"error": message})
+}
